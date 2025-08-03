@@ -1,0 +1,176 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AREVO SPORT</title>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; background: #f2f2f2; }
+    header { background: #001f3f; color: white; padding: 1rem; text-align: center; }
+    nav { display: flex; justify-content: center; background: #003366; }
+    nav a { color: white; padding: 1rem; text-decoration: none; cursor: pointer; }
+    nav a:hover { background: #004080; }
+    .container { padding: 1rem; display: none; }
+    .active { display: block; }
+    .match, .news { background: #fff; margin: 1rem 0; padding: 1rem; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .match img, .news img { width: 100%; border-radius: 10px; }
+    .live-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; color: white; font-size: 2rem; }
+    .hidden { display: none; }
+    .btn { background: #0074D9; color: white; padding: 0.5rem 1rem; border: none; border-radius: 5px; cursor: pointer; }
+    .btn:hover { background: #005fa3; }
+    .telegram-float { position: fixed; bottom: 20px; right: 20px; background: #0088cc; color: white; padding: 0.7rem; border-radius: 50%; text-align: center; font-size: 1.5rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AREVO SPORT</h1>
+  </header>
+  <nav>
+    <a onclick="showPage('home')">Home</a>
+    <a onclick="showPage('live')">Live Matches</a>
+    <a onclick="showPage('news')">News</a>
+    <a onclick="showPage('admin')">Admin Panel</a>
+  </nav>  <div id="home" class="container active">
+    <h2>Featured Matches</h2>
+    <div id="homeMatches"></div>
+    <h2>Latest News</h2>
+    <div id="homeNews"></div>
+  </div>  <div id="live" class="container">
+    <h2>Live Matches</h2>
+    <div id="liveMatches"></div>
+  </div>  <div id="news" class="container">
+    <h2>News</h2>
+    <div id="allNews"></div>
+  </div>  <div id="admin" class="container">
+    <h2>Admin Panel</h2>
+    <input type="password" id="adminPass" placeholder="Enter Admin Password">
+    <button class="btn" onclick="checkAdmin()">Enter</button>
+    <div id="adminFunctions" class="hidden">
+      <h3>Add Match</h3>
+      <input type="text" id="matchTitle" placeholder="Match Title"><br>
+      <input type="text" id="matchPoster" placeholder="Poster URL"><br>
+      <input type="text" id="matchStream" placeholder="Stream Link (.m3u8 or any)"><br>
+      <input type="text" id="matchDesc" placeholder="Description"><br>
+      <input type="datetime-local" id="matchStartTime"><br>
+      <button class="btn" onclick="addMatch()">Add Match</button><h3>Add News</h3>
+  <input type="text" id="newsTitle" placeholder="News Title"><br>
+  <input type="text" id="newsImage" placeholder="Image URL"><br>
+  <textarea id="newsContent" placeholder="News Content"></textarea><br>
+  <button class="btn" onclick="addNews()">Add News</button>
+
+  <h3>Manage Matches</h3>
+  <div id="manageMatches"></div>
+
+  <h3>Manage News</h3>
+  <div id="manageNews"></div>
+</div>
+
+  </div><a href="https://t.me/your_channel" class="telegram-float">T</a>
+
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDOgMgzjbyXP-Lsbh52aEruTlE5r3WxY5o",
+      authDomain: "arevotv-b5c6b.firebaseapp.com",
+      databaseURL: "https://arevotv-b5c6b-default-rtdb.firebaseio.com",
+      projectId: "arevotv-b5c6b",
+      storageBucket: "arevotv-b5c6b.appspot.com",
+      messagingSenderId: "1088809226699",
+      appId: "1:1088809226699:web:1a6da1ff38c88d9e4d664e"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let isAdmin = false;
+
+    function showPage(page) {
+      document.querySelectorAll('.container').forEach(div => div.classList.remove('active'));
+      document.getElementById(page).classList.add('active');
+    }
+
+    function checkAdmin() {
+      const pass = document.getElementById('adminPass').value;
+      if (pass === '1234') {
+        isAdmin = true;
+        document.getElementById('adminFunctions').classList.remove('hidden');
+      } else {
+        alert('Wrong Password');
+      }
+    }
+
+    function addMatch() {
+      const title = document.getElementById('matchTitle').value;
+      const poster = document.getElementById('matchPoster').value;
+      const stream = document.getElementById('matchStream').value;
+      const desc = document.getElementById('matchDesc').value;
+      const startTime = document.getElementById('matchStartTime').value;
+      const newMatch = db.ref('matches').push();
+      newMatch.set({ title, poster, stream, desc, startTime, score: '0-0' });
+    }
+
+    function addNews() {
+      const title = document.getElementById('newsTitle').value;
+      const image = document.getElementById('newsImage').value;
+      const content = document.getElementById('newsContent').value;
+      const newNews = db.ref('news').push();
+      newNews.set({ title, image, content });
+    }
+
+    function deleteMatch(id) { db.ref('matches/' + id).remove(); }
+    function deleteNews(id) { db.ref('news/' + id).remove(); }
+
+    function editScore(id, currentScore) {
+      if (isAdmin) {
+        const newScore = prompt('New Score:', currentScore);
+        if (newScore) db.ref('matches/' + id).update({ score: newScore });
+      } else {
+        alert('Admin only');
+      }
+    }
+
+    function render() {
+      db.ref('matches').on('value', (snapshot) => {
+        const data = snapshot.val();
+        const home = document.getElementById('homeMatches');
+        const live = document.getElementById('liveMatches');
+        const manage = document.getElementById('manageMatches');
+        home.innerHTML = live.innerHTML = manage.innerHTML = '';
+        for (let id in data) {
+          const m = data[id];
+          const now = new Date();
+          const start = new Date(m.startTime);
+          const diff = (start - now) / 1000;
+          const matchDiv = `<div class="match">
+            <img src="${m.poster}">
+            <h3>${m.title}</h3>
+            <p>${m.desc}</p>
+            <p onclick="editScore('${id}', '${m.score}')">Score: ${m.score}</p>
+            ${diff > 0 ? `<div class='live-overlay'>Starts in ${Math.floor(diff/60)} min</div>` : `<video src='${m.stream}' width='100%' height='200' controls></video>`}
+          </div>`;
+          home.innerHTML += matchDiv;
+          if (diff <= 0) live.innerHTML += matchDiv;
+          manage.innerHTML += `<div>${m.title} <button class='btn' onclick="deleteMatch('${id}')">Delete</button></div>`;
+        }
+      });
+
+      db.ref('news').on('value', (snapshot) => {
+        const data = snapshot.val();
+        const homeNews = document.getElementById('homeNews');
+        const allNews = document.getElementById('allNews');
+        const manageNews = document.getElementById('manageNews');
+        homeNews.innerHTML = allNews.innerHTML = manageNews.innerHTML = '';
+        for (let id in data) {
+          const n = data[id];
+          const newsDiv = `<div class="news">
+            <img src="${n.image}">
+            <h3>${n.title}</h3>
+            <p>${n.content}</p>
+          </div>`;
+          homeNews.innerHTML += newsDiv;
+          allNews.innerHTML += newsDiv;
+          manageNews.innerHTML += `<div>${n.title} <button class='btn' onclick="deleteNews('${id}')">Delete</button></div>`;
+        }
+      });
+    }
+
+    window.onload = render;
+  </script></body>
+</html>
